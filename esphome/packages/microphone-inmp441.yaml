@@ -1,0 +1,144 @@
+# Optional: INMP441 I2S microphone on an ESP32-S3 (or ESP32) running the M01N bridge.
+#
+#  - "Sound level" / "Sound peak": loudness for Home Assistant (dBFS: 0 = loudest, about -90 = silence)
+#  - "Sound reaction": the lamps react to sound
+#      Off      nothing
+#      Follow   brightness follows the loudness (only lamps that are on)
+#      Flash    a loud sound (clap, beat) gives a short full flash
+#  - "Sound sensitivity": the quietest level that still counts (dBFS)
+#
+# Wiring (INMP441 -> ESP32-S3), change the pins with substitutions if needed:
+#   VDD -> 3V3, GND -> GND, L/R -> GND (left channel)
+#   WS  -> GPIO4, SCK -> GPIO5, SD -> GPIO6
+#
+# Include it next to common.yaml:
+#   packages:
+#     m01n: !include common.yaml
+#     mic:  !include packages/microphone-inmp441.yaml
+
+substitutions:
+  mic_ws_pin: GPIO4
+  mic_sck_pin: GPIO5
+  mic_sd_pin: GPIO6
+  mic_channel: left              # L/R pin to GND = left, to 3V3 = right
+
+i2s_audio:
+  - id: mic_bus
+    i2s_lrclk_pin: ${mic_ws_pin}
+    i2s_bclk_pin: ${mic_sck_pin}
+
+microphone:
+  - platform: i2s_audio
+    id: mic
+    i2s_audio_id: mic_bus
+    adc_type: external
+    i2s_din_pin: ${mic_sd_pin}
+    channel: ${mic_channel}
+    sample_rate: 16000
+    bits_per_sample: 32bit       # the INMP441 sends 24 bit in 32-bit slots
+    correct_dc_offset: true      # its small DC offset would otherwise raise the measured level
+
+sensor:
+  # slow, for Home Assistant
+  - platform: sound_level
+    id: sound_slow
+    measurement_duration: 1s
+    passive: false
+    microphone:
+      microphone: mic
+      bits_per_sample: 16
+      gain_factor: 4
+    rms:
+      name: Sound level
+      filters:
+        - throttle_average: 10s
+    peak:
+      name: Sound peak
+      filters:
+        - throttle: 10s
+  # fast, for the lamps (not sent to Home Assistant)
+  - platform: sound_level
+    id: sound_fast
+    measurement_duration: 100ms
+    passive: true
+    microphone:
+      microphone: mic
+      bits_per_sample: 16
+      gain_factor: 4
+    rms:
+      id: sound_fast_rms
+      internal: true
+      on_value:
+        - lambda: |-
+            if (id(sound_mode).current_option() != std::string("Follow")) return;
+            // map [sensitivity .. sensitivity+40 dB] to [5 % .. 100 %] of each light's own setting;
+            // the light's state stays untouched and is restored when the reaction ends
+            float floor_db = id(sound_sensitivity).state;
+            float b = (x - floor_db) / 40.0f;
+            b = b < 0.05f ? 0.05f : (b > 1.0f ? 1.0f : b);
+            for (auto *l : {id(light_1), id(light_2), id(light_3)}) {
+              if (!l->remote_values.is_on()) continue;
+              auto *out = static_cast<esphome::m01n::M01NLight *>(l->get_output());
+              if (!out->hub()->is_ready()) continue;
+              float cw, ww;
+              l->current_values_as_cwww(&cw, &ww, false);
+              out->hub()->set_levels(uint8_t(ww * b * 100.0f + 0.5f), uint8_t(cw * b * 100.0f + 0.5f));
+            }
+    peak:
+      id: sound_fast_peak
+      internal: true
+      on_value:
+        - lambda: |-
+            if (id(sound_mode).current_option() != std::string("Flash")) return;
+            static uint32_t last = 0;
+            uint32_t now = millis();
+            if (x < id(sound_sensitivity).state + 30.0f || now - last < 250) return;
+            last = now;
+            for (auto *l : {id(light_1), id(light_2), id(light_3)}) {
+              auto *out = static_cast<esphome::m01n::M01NLight *>(l->get_output());
+              if (l->remote_values.is_on() && out->hub()->is_ready())
+                out->hub()->set_levels(100, 100);   // flash ...
+            }
+            id(sound_flash_end).execute();
+
+script:
+  - id: sound_flash_end
+    mode: restart
+    then:
+      - delay: 120ms
+      - lambda: |-
+          // ... and back to what each light is set to
+          for (auto *l : {id(light_1), id(light_2), id(light_3)}) {
+            auto *out = static_cast<esphome::m01n::M01NLight *>(l->get_output());
+            out->resend();
+          }
+
+select:
+  - platform: template
+    id: sound_mode
+    name: Sound reaction
+    icon: mdi:music-note
+    options: ["Off", "Follow", "Flash"]
+    initial_option: "Off"
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: |-
+          if (x == "Off") id(sound_fast).stop(); else id(sound_fast).start();
+          if (x == "Off")
+            for (auto *l : {id(light_1), id(light_2), id(light_3)})
+              static_cast<esphome::m01n::M01NLight *>(l->get_output())->resend();
+
+number:
+  - platform: template
+    id: sound_sensitivity
+    name: Sound sensitivity
+    icon: mdi:microphone-settings
+    unit_of_measurement: dBFS
+    min_value: -90
+    max_value: -20
+    step: 1
+    initial_value: -60
+    optimistic: true
+    restore_value: true
+    mode: slider

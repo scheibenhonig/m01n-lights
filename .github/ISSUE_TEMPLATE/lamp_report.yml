@@ -1,0 +1,36 @@
+name: My lamp works / does not work
+description: Tell us which lamp you have and how well M01N Lights works with it.
+labels: [lamp report]
+body:
+  - type: input
+    id: model
+    attributes:
+      label: Lamp model
+      description: As printed on the lamp or its box.
+    validations:
+      required: true
+  - type: input
+    id: name
+    attributes:
+      label: Bluetooth name
+      description: Shown in the app's lamp list or a Bluetooth scan, e.g. MOIN_a1c0.
+  - type: input
+    id: firmware
+    attributes:
+      label: Lamp firmware
+      description: In the app, open the lamp and look at Info → Firmware.
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What works?
+      options:
+        - label: Found and connected
+        - label: On / off
+        - label: Warm and cool white
+        - label: Strobe
+        - label: Super brightness
+        - label: Home Assistant bridge
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else

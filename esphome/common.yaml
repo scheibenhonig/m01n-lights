@@ -1,0 +1,163 @@
+# Shared part of the M01N bridge: up to three M01N / Mirfak lamps in Home Assistant.
+# Used by m01n-bridge.yaml (ESPHome dashboard) and firmware/*.yaml (web flasher builds).
+#
+# Every lamp slot binds itself to the first M01N lamp it sees that no other slot has taken
+# and remembers it. "Forget" on a slot frees it for the next lamp.
+
+substitutions:
+  name: m01n-bridge
+  friendly_name: M01N Bridge
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  name_add_mac_suffix: true
+  project:
+    name: scheibenhonig.m01n-lights
+    version: "0.2.0"
+
+logger:
+
+api:
+
+ota:
+  - platform: esphome
+
+wifi:
+  ap: {}
+
+captive_portal:
+
+improv_serial:
+
+improv_ble:
+  authorizer: none
+
+esp32_ble_tracker:
+  scan_parameters:
+    active: true
+
+ble_client:
+  - { id: lamp_client_1, mac_address: "00:00:00:00:00:00" }   # 00:… = find automatically
+  - { id: lamp_client_2, mac_address: "00:00:00:00:00:00" }
+  - { id: lamp_client_3, mac_address: "00:00:00:00:00:00" }
+
+m01n:
+  - { id: lamp_1, ble_client_id: lamp_client_1 }
+  - { id: lamp_2, ble_client_id: lamp_client_2 }
+  - { id: lamp_3, ble_client_id: lamp_client_3 }
+
+light:
+  - platform: m01n
+    id: light_1
+    m01n_id: lamp_1
+    name: Lamp 1
+    effects: &strobes
+      - m01n_strobe: { name: Strobe slow, flash_time: 1s, dark_time: 1s }
+      - m01n_strobe: { name: Strobe, flash_time: 500ms, dark_time: 500ms }
+      - m01n_strobe: { name: Strobe fast, flash_time: 100ms, dark_time: 100ms }
+      - m01n_strobe: { name: Flash, flash_time: 10ms, dark_time: 500ms }
+  - { platform: m01n, id: light_2, m01n_id: lamp_2, name: Lamp 2, effects: *strobes }
+  - { platform: m01n, id: light_3, m01n_id: lamp_3, name: Lamp 3, effects: *strobes, disabled_by_default: true }
+
+sensor:
+  - platform: m01n
+    m01n_id: lamp_1
+    battery_level: { name: Lamp 1 battery }
+  - platform: ble_client
+    type: rssi
+    ble_client_id: lamp_client_1
+    name: Lamp 1 signal
+    update_interval: 30s
+  - platform: m01n
+    m01n_id: lamp_2
+    battery_level: { name: Lamp 2 battery }
+  - platform: ble_client
+    type: rssi
+    ble_client_id: lamp_client_2
+    name: Lamp 2 signal
+    update_interval: 30s
+  - platform: m01n
+    m01n_id: lamp_3
+    battery_level: { name: Lamp 3 battery, disabled_by_default: true }
+  - platform: ble_client
+    type: rssi
+    ble_client_id: lamp_client_3
+    name: Lamp 3 signal
+    update_interval: 30s
+    disabled_by_default: true
+
+binary_sensor:
+  - platform: m01n
+    m01n_id: lamp_1
+    charging: { name: Lamp 1 charging }
+    connected: { name: Lamp 1 connected }
+  - platform: m01n
+    m01n_id: lamp_2
+    charging: { name: Lamp 2 charging }
+    connected: { name: Lamp 2 connected }
+  - platform: m01n
+    m01n_id: lamp_3
+    charging: { name: Lamp 3 charging, disabled_by_default: true }
+    connected: { name: Lamp 3 connected, disabled_by_default: true }
+
+text_sensor:
+  - platform: m01n
+    m01n_id: lamp_1
+    firmware: { name: Lamp 1 firmware }
+    mac_address: { name: Lamp 1 address }
+  - platform: m01n
+    m01n_id: lamp_2
+    firmware: { name: Lamp 2 firmware }
+    mac_address: { name: Lamp 2 address }
+  - platform: m01n
+    m01n_id: lamp_3
+    firmware: { name: Lamp 3 firmware, disabled_by_default: true }
+    mac_address: { name: Lamp 3 address, disabled_by_default: true }
+
+button:
+  - { platform: m01n, m01n_id: lamp_1, forget: { name: Lamp 1 forget } }
+  - { platform: m01n, m01n_id: lamp_2, forget: { name: Lamp 2 forget } }
+  - { platform: m01n, m01n_id: lamp_3, forget: { name: Lamp 3 forget, disabled_by_default: true } }
+
+switch:
+  - platform: m01n
+    m01n_id: lamp_1
+    boost: { name: Lamp 1 super brightness, boost_time_id: boost_time_1 }
+  - platform: m01n
+    m01n_id: lamp_2
+    boost: { name: Lamp 2 super brightness, boost_time_id: boost_time_2 }
+  - platform: m01n
+    m01n_id: lamp_3
+    boost: { name: Lamp 3 super brightness, boost_time_id: boost_time_3, disabled_by_default: true }
+
+number:
+  - platform: m01n
+    m01n_id: lamp_1
+    strobe: { name: Lamp 1 strobe }
+    boost_time: { id: boost_time_1, name: Lamp 1 super brightness time }
+    auto_off: { name: Lamp 1 auto-off }
+  - platform: m01n
+    m01n_id: lamp_2
+    strobe: { name: Lamp 2 strobe }
+    boost_time: { id: boost_time_2, name: Lamp 2 super brightness time }
+    auto_off: { name: Lamp 2 auto-off }
+  - platform: m01n
+    m01n_id: lamp_3
+    strobe: { name: Lamp 3 strobe, disabled_by_default: true }
+    boost_time: { id: boost_time_3, name: Lamp 3 super brightness time, disabled_by_default: true }
+    auto_off: { name: Lamp 3 auto-off, disabled_by_default: true }
+
+select:
+  - platform: m01n
+    m01n_id: lamp_1
+    triple_click: { name: Lamp 1 triple-click function }
+    morse_repeat: { name: Lamp 1 Morse repetition }
+  - platform: m01n
+    m01n_id: lamp_2
+    triple_click: { name: Lamp 2 triple-click function }
+    morse_repeat: { name: Lamp 2 Morse repetition }
+  - platform: m01n
+    m01n_id: lamp_3
+    triple_click: { name: Lamp 3 triple-click function, disabled_by_default: true }
+    morse_repeat: { name: Lamp 3 Morse repetition, disabled_by_default: true }

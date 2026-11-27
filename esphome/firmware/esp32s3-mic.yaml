@@ -1,0 +1,19 @@
+# Web flasher build: ESP32-S3 with an INMP441 microphone (see packages/microphone-inmp441.yaml).
+packages:
+  m01n: !include ../common.yaml
+  mic: !include ../packages/microphone-inmp441.yaml
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [m01n]
+
+dashboard_import:
+  package_import_url: github://scheibenhonig/m01n-lights/esphome/m01n-bridge.yaml@main
+  import_full_config: false
+
+esp32:
+  board: esp32-s3-devkitc-1
+  framework:
+    type: esp-idf

@@ -1,0 +1,18 @@
+# Web flasher build for esp32. Built by CI; Wi-Fi is set up after flashing (Improv).
+packages:
+  m01n: !include ../common.yaml
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [m01n]
+
+dashboard_import:
+  package_import_url: github://scheibenhonig/m01n-lights/esphome/m01n-bridge.yaml@main
+  import_full_config: false
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf

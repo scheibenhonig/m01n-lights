@@ -1,0 +1,117 @@
+name: ESPHome firmware and web flasher
+
+on:
+  push:
+    branches: [main]
+    paths: ["esphome/**", "flasher/**", ".github/workflows/firmware.yml"]
+    tags: ["v*"]
+  pull_request:
+    paths: ["esphome/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Protocol unit tests (host)
+        working-directory: esphome
+        run: |
+          g++ -std=c++20 -Wall -Wextra -Werror -I components tests/test_protocol.cpp components/m01n/m01n_protocol.cpp -o test_protocol
+          ./test_protocol
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        chip: [esp32, esp32c3, esp32s3, esp32s3-mic]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ matrix.chip }}-${{ hashFiles('esphome/**') }}
+          restore-keys: pio-${{ matrix.chip }}-
+      - run: pip install esphome
+      - name: Compile
+        working-directory: esphome
+        run: esphome compile firmware/${{ matrix.chip }}.yaml
+      - name: Collect
+        run: |
+          mkdir -p out
+          # ESPHome builds next to the YAML file: esphome/firmware/.esphome/build/<name>/build/
+          build=esphome/firmware/.esphome/build/m01n-bridge/build
+          cp "$build/firmware.factory.bin" out/m01n-bridge-${{ matrix.chip }}.factory.bin
+          cp "$build/firmware.ota.bin" out/m01n-bridge-${{ matrix.chip }}.ota.bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-${{ matrix.chip }}
+          path: out/*
+
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: firmware
+          merge-multiple: true
+      - name: Assemble flasher site
+        run: |
+          mkdir -p site/firmware
+          cp flasher/index.html site/
+          cp firmware/*.factory.bin site/firmware/
+          version=$(grep -oP 'version: "\K[^"]+' esphome/common.yaml)
+          cat > site/manifest.json <<JSON
+          {
+            "name": "M01N Bridge",
+            "version": "$version",
+            "home_assistant_domain": "esphome",
+            "new_install_prompt_erase": true,
+            "builds": [
+              { "chipFamily": "ESP32",    "parts": [{ "path": "firmware/m01n-bridge-esp32.factory.bin",   "offset": 0 }] },
+              { "chipFamily": "ESP32-C3", "parts": [{ "path": "firmware/m01n-bridge-esp32c3.factory.bin", "offset": 0 }] },
+              { "chipFamily": "ESP32-S3", "parts": [{ "path": "firmware/m01n-bridge-esp32s3.factory.bin", "offset": 0 }] }
+            ]
+          }
+          JSON
+          cat > site/manifest-mic.json <<JSON
+          {
+            "name": "M01N Bridge with INMP441 microphone",
+            "version": "$version",
+            "home_assistant_domain": "esphome",
+            "new_install_prompt_erase": true,
+            "builds": [
+              { "chipFamily": "ESP32-S3", "parts": [{ "path": "firmware/m01n-bridge-esp32s3-mic.factory.bin", "offset": 0 }] }
+            ]
+          }
+          JSON
+      - name: Checksums
+        run: (cd firmware && sha256sum *.bin > SHA256SUMS-firmware.txt)
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: firmware/*
+      - uses: actions/configure-pages@v5
+        continue-on-error: true   # Pages may be off (e.g. private repository)
+        id: pages
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.pages.outcome == 'success'
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        if: steps.pages.outcome == 'success'

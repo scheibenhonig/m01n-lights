@@ -1,0 +1,27 @@
+name: Bug report
+description: Something does not work as expected.
+labels: [bug]
+body:
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part?
+      options: [Android app, ESPHome bridge, Web flasher, Command-line tool]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: App version (Android settings → apps) or release tag of the bridge.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Debug report or log
+      description: App → wrench icon → Save report, or the ESPHome log. Drag the file here.
