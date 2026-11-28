@@ -62,8 +62,8 @@ jobs:
     needs: build
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
+    outputs:
+      pages: ${{ steps.pages.outcome }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -108,12 +108,22 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: firmware/*
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
         continue-on-error: true   # Pages may be off (e.g. private repository)
         id: pages
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         if: steps.pages.outcome == 'success'
         with:
           path: site
-      - uses: actions/deploy-pages@v4
-        if: steps.pages.outcome == 'success'
+
+  # A job of its own, as GitHub recommends: it starts once the site artifact is registered.
+  deploy:
+    needs: publish
+    if: needs.publish.outputs.pages == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deployment
