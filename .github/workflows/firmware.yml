@@ -13,6 +13,7 @@ permissions:
   contents: write
   pages: write
   id-token: write
+  actions: read   # deploy-pages looks up the uploaded site artifact
 
 jobs:
   test:
