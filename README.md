@@ -16,8 +16,8 @@ to keep it apart from the original brand.
 | **[tools/m01n.py](tools/m01n.py)** | Command-line control from any computer with Bluetooth |
 
 **Downloads:** the [latest release](../../releases/latest) has the Android app (`.apk`) and the bridge
-firmware for ESP32, ESP32-C3 and ESP32-S3 (`.factory.bin`). Or flash the bridge straight from the
-browser with the [web flasher](https://scheibenhonig.github.io/m01n-lights/).
+firmware for ESP32, ESP32-C3 and ESP32-S3 (`.factory.bin`). The [project website](https://scheibenhonig.github.io/m01n-lights/)
+has a direct app download and flashes the bridge straight from the browser.
 
 <p align="center">
   <img src="docs/img/home.png" width="230" alt="M01N Light: list of Mirfak MOIN lamps">
@@ -92,7 +92,7 @@ no other slot has taken and remembers it. *Lamp N forget* releases a slot again.
 
 ### Flash from the browser
 
-Open the **[web flasher](https://scheibenhonig.github.io/m01n-lights/)** in Chrome or Edge,
+Open the **[project website](https://scheibenhonig.github.io/m01n-lights/#bridge)** in Chrome or Edge,
 connect an ESP32, ESP32-C3 or ESP32-S3 by USB and click *Connect & install*. Enter your Wi-Fi
 afterwards; Home Assistant then finds the new ESPHome device.
 

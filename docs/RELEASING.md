@@ -6,9 +6,10 @@ App and bridge share one version. To release `X.Y.Z`:
    `esphome/common.yaml` (`esphome.project.version`); add the changes to `CHANGELOG.md`.
 2. Commit, then tag and push: `git tag vX.Y.Z && git push origin main vX.Y.Z`.
 3. The workflows build and attach to the GitHub release:
-   - `m01n-light-vX.Y.Z.apk` and `SHA256SUMS-app.txt`
+   - `m01n-light-vX.Y.Z.apk`, the same as `m01n-light.apk` (fixed name for the website's download link), `SHA256SUMS-app.txt`
    - `m01n-bridge-<chip>.factory.bin` (first install) and `.ota.bin` (update), `SHA256SUMS-firmware.txt`
-   - the web flasher on GitHub Pages (needs a public repository and Pages set to "GitHub Actions").
+   - the project website with the web flasher on GitHub Pages, built from `website/` (needs a public
+     repository and Pages set to "GitHub Actions").
 
 ## App signing key
 

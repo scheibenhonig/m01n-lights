@@ -50,6 +50,8 @@ jobs:
         run: |
           mkdir -p out
           cp app/build/outputs/apk/release/app-release.apk "out/m01n-light-${GITHUB_REF_NAME//\//-}.apk"
+          # fixed name, so .../releases/latest/download/m01n-light.apk always gives the newest app
+          cp app/build/outputs/apk/release/app-release.apk out/m01n-light.apk
           (cd out && sha256sum *.apk > SHA256SUMS-app.txt)
       - uses: actions/upload-artifact@v4
         with:

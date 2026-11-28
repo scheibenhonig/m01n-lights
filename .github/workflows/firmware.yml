@@ -3,7 +3,7 @@ name: ESPHome firmware and web flasher
 on:
   push:
     branches: [main]
-    paths: ["esphome/**", "flasher/**", ".github/workflows/firmware.yml"]
+    paths: ["esphome/**", "website/**", "docs/img/**", ".github/workflows/firmware.yml"]
     tags: ["v*"]
   pull_request:
     paths: ["esphome/**"]
@@ -69,12 +69,13 @@ jobs:
         with:
           path: firmware
           merge-multiple: true
-      - name: Assemble flasher site
+      - name: Assemble project website
         run: |
-          mkdir -p site/firmware
-          cp flasher/index.html site/
-          cp firmware/*.factory.bin site/firmware/
+          mkdir -p site/firmware site/img
           version=$(grep -oP 'version: "\K[^"]+' esphome/common.yaml)
+          sed "s/__VERSION__/$version/g" website/index.html > site/index.html
+          cp docs/img/*.png site/img/
+          cp firmware/*.factory.bin site/firmware/
           cat > site/manifest.json <<JSON
           {
             "name": "M01N Bridge",
