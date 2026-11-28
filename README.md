@@ -1,10 +1,10 @@
 # M01N Lights – app and Home Assistant bridge for Mirfak / Gudsen MOIN Bluetooth lights
 
-**Open-source replacement for the discontinued Gudsen MOIN app** (`com.gudsen.moin`), for the
-Mirfak / MOIN pocket LED photo and video lights with Bluetooth. Control the lamps from Android,
+**Open-source replacement for the discontinued Mirfak app by Gudsen** (shown as **"Mirfak"** on the
+phone, app ID **`com.gudsen.moin`**), for the Mirfak / MOIN pocket LED photo and video lights with Bluetooth. Control the lamps from Android,
 or put them into **Home Assistant** with an ESP32 running **ESPHome**.
 
-The official MOIN app has disappeared from the Google Play Store. The lamps still work; they only
+The official app has disappeared from the Google Play Store. The lamps still work; they only
 need something to talk to. This project is that something. It is spelled "M01N" (zero and one)
 to keep it apart from the original brand.
 
@@ -28,7 +28,7 @@ has a direct app download and flashes the bridge straight from the browser.
 ### Is this for my lamp?
 
 Most likely, if your lamp
-- came with (or asked for) the **MOIN** app by **Gudsen**, sold under the **Mirfak** name,
+- was controlled with the **Mirfak** app by **Gudsen** (app ID `com.gudsen.moin`),
 - shows up in a Bluetooth scan with a name like **`MOIN_a1c0`**,
 - has warm white and cool white LEDs, a strobe and a "super bright" mode.
 
@@ -37,7 +37,7 @@ Tested with lamps on lamp firmware 1.0.0. If yours works (or does not), please
 
 ### Also known as
 
-People look for this under: Mirfak light app, Gudsen MOIN app, MOIN app download, MOIN APK,
+People look for this under: Mirfak app, Mirfak app download, Mirfak APK, Mirfak light app, Gudsen Mirfak app, Gudsen MOIN app, MOIN app download, MOIN APK,
 com.gudsen.moin, Mirfak MOIN Bluetooth, Gudsen Mirfak LED, MOIN pocket light, MOIN video light,
 bi-colour LED photo light Bluetooth app, Mirfak Home Assistant, MOIN ESPHome.
 
@@ -198,10 +198,10 @@ uv run --with bleak tools/m01n.py strobe 0.5 0.5 AA:BB:CC:DD:EE:01 AA:BB:CC:DD:E
 
 ## FAQ
 
-**The MOIN app is gone from the Play Store. Can I still use my lamps?**
+**The Mirfak app is gone from the Play Store. Can I still use my lamps?**
 Yes. Install M01N Light from the releases. Your lamps need no changes and no firmware update.
 
-**Do I lose anything compared with the original app?**
+**Do I lose anything compared with the original Mirfak app?**
 The Morse text functions are not in the app yet. Everything else (light, strobe, super brightness,
 groups of lamps) is there; Home Assistant also gets the lamp settings (auto-off, triple click).
 

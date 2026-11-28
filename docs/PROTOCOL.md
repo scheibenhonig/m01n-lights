@@ -1,6 +1,6 @@
 # M01N lamp BLE protocol
 
-Reverse-engineered from the original Gudsen app (com.gudsen.moin 1.1.4) and verified on real lamps (firmware 1.0.0).
+Reverse-engineered from the original app by Gudsen, shown as "Mirfak" on the phone (app ID `com.gudsen.moin`, version 1.1.4), and verified on real lamps (firmware 1.0.0).
 The lamps are sold as Mirfak / Gudsen MOIN; this project calls them M01N.
 
 ## Transport
