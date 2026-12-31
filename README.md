@@ -186,6 +186,7 @@ Other pins: set the substitutions `mic_ws_pin`, `mic_sck_pin`, `mic_sd_pin`.
 Entities: *Sound level* and *Sound peak* (dBFS, 0 = loudest), *Sound reaction* (Off / Follow / Flash)
 and *Sound sensitivity*. *Follow* scales each lamp's brightness with the loudness, *Flash* gives a
 short full flash on loud sounds; both only touch lamps that are on and restore their setting afterwards.
+With the *Beat events* switch on, the bridge fires the event `esphome.m01n_beat` on each detected beat.
 Expect 30–100 ms Bluetooth delay, so this is a light organ, not beat-exact.
 
 ## Command line

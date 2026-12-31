@@ -2,8 +2,10 @@
 //   g++ -std=c++20 -I components tests/test_protocol.cpp components/m01n/m01n_protocol.cpp -o /tmp/t && /tmp/t
 #include "m01n/m01n_protocol.h"
 
+#include <cassert>
 #include <cstdio>
 #include <string>
+#include "m01n/beat.h"
 
 using esphome::m01n::FrameParser;
 using esphome::m01n::Protocol;
@@ -31,7 +33,20 @@ static std::vector<Got> feed(FrameParser &p, const std::string &h) {
   return out;
 }
 
+static void test_beat() {
+  esphome::m01n::BeatDetector d;
+  uint32_t t = 1000;
+  // settle on a quiet room
+  for (int i = 0; i < 50; i++, t += 100) d.update(-42.0f, t, -35.0f);
+  assert(!d.update(-38.0f, t += 100, -35.0f));  // below the floor
+  for (int i = 0; i < 50; i++, t += 100) d.update(-28.0f, t, -35.0f);
+  assert(!d.update(-28.0f, t += 100, -35.0f));  // steady music
+  assert(d.update(-18.0f, t += 100, -35.0f));   // kick
+  assert(!d.update(-16.0f, t += 100, -35.0f));  // too soon after it
+}
+
 int main() {
+  test_beat();
   const uint8_t f1 = 0xF1, on = 1, off = 0, fifty = 50, strobe[3] = {1, 3, 3};
   CHECK(tohex(Protocol::frame(0x00, &f1, 1)) == "aa55000001f151");
   CHECK(tohex(Protocol::frame(0x01, &on, 1)) == "aa5501000101fc");

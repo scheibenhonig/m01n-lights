@@ -6,6 +6,8 @@
 #      Follow   brightness follows the loudness (only lamps that are on)
 #      Flash    a loud sound (clap, beat) gives a short full flash
 #  - "Sound sensitivity": the quietest level that still counts (dBFS)
+#  - "Beat events": fires the Home Assistant event esphome.m01n_beat on each detected beat
+#    (independent of "Sound reaction"), e.g. to switch other lights in time with the music
 #
 # Wiring (INMP441 -> ESP32-S3), change the pins with substitutions if needed:
 #   VDD -> 3V3, GND -> GND, L/R -> GND (left channel)
@@ -84,6 +86,12 @@ sensor:
               l->current_values_as_cwww(&cw, &ww, false);
               out->hub()->set_levels(uint8_t(ww * b * 100.0f + 0.5f), uint8_t(cw * b * 100.0f + 0.5f));
             }
+        - if:
+            condition:
+              lambda: 'return id(beat_events).state && id(beat_detector).update(x, millis(), id(sound_sensitivity).state);'
+            then:
+              - homeassistant.event:
+                  event: esphome.m01n_beat
     peak:
       id: sound_fast_peak
       internal: true
@@ -124,10 +132,26 @@ select:
     restore_value: true
     on_value:
       - lambda: |-
-          if (x == "Off") id(sound_fast).stop(); else id(sound_fast).start();
+          if (x == "Off" && !id(beat_events).state) id(sound_fast).stop(); else id(sound_fast).start();
           if (x == "Off")
             for (auto *l : {id(light_1), id(light_2), id(light_3)})
               static_cast<esphome::m01n::M01NLight *>(l->get_output())->resend();
+
+globals:
+  - id: beat_detector
+    type: esphome::m01n::BeatDetector
+
+switch:
+  - platform: template
+    id: beat_events
+    name: Beat events
+    icon: mdi:metronome
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      - lambda: 'id(sound_fast).start();'
+    turn_off_action:
+      - lambda: 'if (id(sound_mode).current_option() == std::string("Off")) id(sound_fast).stop();'
 
 number:
   - platform: template
