@@ -7,7 +7,8 @@
 #      Flash    a loud sound (clap, beat) gives a short full flash
 #  - "Sound sensitivity": the quietest level that still counts (dBFS)
 #  - "Beat events": fires the Home Assistant event esphome.m01n_beat on each detected beat
-#    (independent of "Sound reaction"), e.g. to switch other lights in time with the music
+#    (independent of "Sound reaction"), e.g. to switch other lights in time with the music.
+#    It listens to the bass and adapts to the music; "Beat sensitivity" (1-10) gives more or fewer beats.
 #
 # Wiring (INMP441 -> ESP32-S3), change the pins with substitutions if needed:
 #   VDD -> 3V3, GND -> GND, L/R -> GND (left channel)
@@ -86,12 +87,6 @@ sensor:
               l->current_values_as_cwww(&cw, &ww, false);
               out->hub()->set_levels(uint8_t(ww * b * 100.0f + 0.5f), uint8_t(cw * b * 100.0f + 0.5f));
             }
-        - if:
-            condition:
-              lambda: 'return id(beat_events).state && id(beat_detector).update(x, millis(), id(sound_sensitivity).state);'
-            then:
-              - homeassistant.event:
-                  event: esphome.m01n_beat
     peak:
       id: sound_fast_peak
       internal: true
@@ -137,6 +132,33 @@ select:
             for (auto *l : {id(light_1), id(light_2), id(light_3)})
               static_cast<esphome::m01n::M01NLight *>(l->get_output())->resend();
 
+# Beat detection on the raw samples (the callback runs in the microphone task, so it only counts;
+# the event is sent from the main loop).
+esphome:
+  on_boot:
+    - lambda: |-
+        id(mic)->add_data_callback([](const esphome::microphone::AudioCapture &capture) {
+          const auto *samples = reinterpret_cast<const int32_t *>(capture.data.data());
+          for (size_t i = 0; i < capture.data.size() / 4; i++) id(beat_detector).feed(samples[i]);
+        });
+
+interval:
+  - interval: 20ms
+    then:
+      - if:
+          condition:
+            lambda: |-
+              static uint32_t seen = 0;
+              id(beat_detector).floor_db = id(sound_sensitivity).state;
+              id(beat_detector).sensitivity = id(beat_sensitivity).state;
+              uint32_t now = id(beat_detector).beats;
+              bool beat = now != seen;
+              seen = now;
+              return beat && id(beat_events).state;
+          then:
+            - homeassistant.event:
+                event: esphome.m01n_beat
+
 globals:
   - id: beat_detector
     type: esphome::m01n::BeatDetector
@@ -154,6 +176,17 @@ switch:
       - lambda: 'if (id(sound_mode).current_option() == std::string("Off")) id(sound_fast).stop();'
 
 number:
+  - platform: template
+    id: beat_sensitivity
+    name: Beat sensitivity
+    icon: mdi:metronome
+    min_value: 1
+    max_value: 10
+    step: 0.5
+    initial_value: 5
+    optimistic: true
+    restore_value: true
+    mode: slider
   - platform: template
     id: sound_sensitivity
     name: Sound sensitivity

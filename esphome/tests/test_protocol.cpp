@@ -3,6 +3,7 @@
 #include "m01n/m01n_protocol.h"
 
 #include <cassert>
+#include <cmath>
 #include <cstdio>
 #include <string>
 #include "m01n/beat.h"
@@ -33,16 +34,25 @@ static std::vector<Got> feed(FrameParser &p, const std::string &h) {
   return out;
 }
 
+// feeds seconds of a 60 Hz "kick" twice a second (amplitude kick) over a steady 80 Hz bed
+static uint32_t play(esphome::m01n::BeatDetector &d, int seconds, double bed, double kick) {
+  uint32_t before = d.beats;
+  for (int i = 0; i < seconds * 16000; i++) {
+    double t = i / 16000.0;
+    double v = bed * std::sin(2 * M_PI * 80 * t) + (std::fmod(t, 0.5) < 0.08 ? kick * std::sin(2 * M_PI * 60 * t) : 0);
+    d.feed(static_cast<int32_t>(v * 2147483647.0));
+  }
+  return d.beats - before;
+}
+
 static void test_beat() {
   esphome::m01n::BeatDetector d;
-  uint32_t t = 1000;
-  // settle on a quiet room
-  for (int i = 0; i < 50; i++, t += 100) d.update(-42.0f, t, -35.0f);
-  assert(!d.update(-38.0f, t += 100, -35.0f));  // below the floor
-  for (int i = 0; i < 50; i++, t += 100) d.update(-28.0f, t, -35.0f);
-  assert(!d.update(-28.0f, t += 100, -35.0f));  // steady music
-  assert(d.update(-18.0f, t += 100, -35.0f));   // kick
-  assert(!d.update(-16.0f, t += 100, -35.0f));  // too soon after it
+  CHECK(play(d, 5, 0.0002, 0) == 0);  // quiet room
+  play(d, 3, 0.03, 0.06);
+  uint32_t n = play(d, 10, 0.03, 0.06);  // 120 beats per minute
+  CHECK(n >= 18 && n <= 22);
+  play(d, 3, 0.03, 0);
+  CHECK(play(d, 5, 0.03, 0) == 0);  // steady sound has no beats
 }
 
 int main() {

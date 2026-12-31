@@ -187,6 +187,8 @@ Entities: *Sound level* and *Sound peak* (dBFS, 0 = loudest), *Sound reaction* (
 and *Sound sensitivity*. *Follow* scales each lamp's brightness with the loudness, *Flash* gives a
 short full flash on loud sounds; both only touch lamps that are on and restore their setting afterwards.
 With the *Beat events* switch on, the bridge fires the event `esphome.m01n_beat` on each detected beat.
+It follows the bass and adapts to the music; *Beat sensitivity* (1–10) gives fewer or more beats, and
+nothing below the level set with *Sound sensitivity* counts.
 Expect 30–100 ms Bluetooth delay, so this is a light organ, not beat-exact.
 
 ## Command line
