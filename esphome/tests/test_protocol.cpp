@@ -2,6 +2,7 @@
 //   g++ -std=c++20 -I components tests/test_protocol.cpp components/m01n/m01n_protocol.cpp -o /tmp/t && /tmp/t
 #include "m01n/m01n_protocol.h"
 
+#include <cassert>
 #include <cstdio>
 #include <string>
 #include "m01n/beat.h"
