@@ -12,6 +12,8 @@ First public release.
 - Super brightness with automatic switch-off after 30 s, 1 min or 2 min; the lamp's overheat protection
   is always switched on first.
 - Groups: control several lamps together, saved in the app.
+- Bridge with microphone: *Beat events* for Home Assistant, detected on the bass with automatic adaptation
+  and a *Beat sensitivity* slider.
 - Debug screen: live log, report to save or share, raw commands (firmware-update commands blocked), demo lamps.
 - English and German.
 
